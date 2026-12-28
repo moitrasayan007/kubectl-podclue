@@ -16,7 +16,22 @@ default/checkout  Running  ready=true
   Change    Pending (ready=false) -> Running (ready=true)
 ```
 
+## Try the terminal demo
+
+After installing the plugin, run `sh demo.sh` from this repository on Linux or macOS.
+The [demo](demo.sh) uses synthetic Pod data and a temporary kubectl stub.
+It runs the installed plugin without accessing your cluster.
+
 ## Install
+
+### Prebuilt binaries
+
+Download the [release archive and checksums](https://github.com/moitrasayan007/kubectl-podclue/releases/tag/v0.1.0)
+for Linux or macOS (amd64 or arm64) or Windows (amd64).
+Compare the archive's SHA-256 with its entry in `checksums.txt`, extract it,
+and put the executable on PATH alongside kubectl. Run `kubectl podclue --help` to verify.
+
+### Go
 
 Requires Go 1.24+ and a configured kubectl. Install the executable into a directory on your PATH.
 
