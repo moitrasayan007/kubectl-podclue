@@ -1,0 +1,4 @@
+.local/
+kubectl-podclue
+*.snapshot.json
+.DS_Store
