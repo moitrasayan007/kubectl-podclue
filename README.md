@@ -24,6 +24,21 @@ It runs the installed plugin without accessing your cluster.
 
 ## Install
 
+### Krew
+
+With [Krew installed](https://krew.sigs.k8s.io/docs/user-guide/setup/install/),
+add this repository as a custom index once, then install Podclue.
+The index is maintained here, separately from Krew's default index.
+
+```sh
+kubectl krew index add sayan https://github.com/moitrasayan007/kubectl-podclue.git
+kubectl krew install sayan/podclue
+kubectl podclue --help
+```
+
+The [plugin manifest](plugins/podclue.yaml) lists the release archives and
+SHA-256 checksums for each supported platform.
+
 ### Prebuilt binaries
 
 Download the [release archive and checksums](https://github.com/moitrasayan007/kubectl-podclue/releases/tag/v0.1.0)
