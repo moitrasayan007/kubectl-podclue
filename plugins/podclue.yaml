@@ -3,7 +3,7 @@ kind: Plugin
 metadata:
   name: podclue
 spec:
-  version: v0.1.0
+  version: v0.2.0
   homepage: https://github.com/moitrasayan007/kubectl-podclue
   shortDescription: Compare Pod health and detect replacements by UID
   description: |
@@ -16,34 +16,34 @@ spec:
       matchLabels:
         os: darwin
         arch: amd64
-    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.1.0/kubectl-podclue_darwin_amd64.tar.gz
-    sha256: "7051b671ce602e3eec939d0997c3be4f5df1fa1aa8c8d9e0ad31adf08fb526b7"
+    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.2.0/kubectl-podclue_darwin_amd64.tar.gz
+    sha256: "8e2c49ec1cdcdbe1f423d1339726645974a137e3b6800d6570d653941230cbac"
     bin: kubectl-podclue
   - selector:
       matchLabels:
         os: darwin
         arch: arm64
-    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.1.0/kubectl-podclue_darwin_arm64.tar.gz
-    sha256: "ce3fe10c181ba9e34dfd6f4915b55922a3416b200de83c763f8a292e0267443e"
+    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.2.0/kubectl-podclue_darwin_arm64.tar.gz
+    sha256: "5acf2c794cabcfc873489140bb99a8a8b1de761f062283aa5a3bf907c49951b9"
     bin: kubectl-podclue
   - selector:
       matchLabels:
         os: linux
         arch: amd64
-    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.1.0/kubectl-podclue_linux_amd64.tar.gz
-    sha256: "5efbd4f3038de8095427a9e454ba96fd27a6aa6cfa3d731fd080f01a0a700762"
+    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.2.0/kubectl-podclue_linux_amd64.tar.gz
+    sha256: "0693dc43a652c23c434f11b7f4f351847284e61062f4432eb7d18bcccf97c0a5"
     bin: kubectl-podclue
   - selector:
       matchLabels:
         os: linux
         arch: arm64
-    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.1.0/kubectl-podclue_linux_arm64.tar.gz
-    sha256: "a56a4cc19e7096abbac5bed5a4fd27ea0fd55bfeda50e7e578762246785a6452"
+    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.2.0/kubectl-podclue_linux_arm64.tar.gz
+    sha256: "3be98e8e00ea8607ea7f3f936cfb6526820c431c5c7e9ee7c22989d92490d5be"
     bin: kubectl-podclue
   - selector:
       matchLabels:
         os: windows
         arch: amd64
-    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.1.0/kubectl-podclue_windows_amd64.zip
-    sha256: "285b6a97f56bc6d2787b2172e843b3da28c541a9ea7ed196007a7fa5895e89d0"
+    uri: https://github.com/moitrasayan007/kubectl-podclue/releases/download/v0.2.0/kubectl-podclue_windows_amd64.zip
+    sha256: "c5d7df2fc9a5bf3a5e76971d506b05897df2b1206f65bcac478f5fa0dc7060a3"
     bin: kubectl-podclue.exe
