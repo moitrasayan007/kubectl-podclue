@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="493" viewBox="0 0 920 493" role="img" aria-labelledby="title description">
+  <title id="title">Podclue v0.2.0 on a crashing Pod</title>
+  <desc id="description">The Pod is running but unready after three restarts. Podclue shows exit code 42 and the command to inspect the previous container logs.</desc>
+  <rect width="920" height="493" rx="16" fill="#101823"/>
+  <path fill="#1b2939" d="M16 0H904Q920 0 920 16V51H0V16Q0 0 16 0"/>
+  <circle cx="28" cy="26" r="6" fill="#ff7978"/><circle cx="49" cy="26" r="6" fill="#f2c56a"/><circle cx="70" cy="26" r="6" fill="#68d5a0"/>
+  <g fill="#dce7f5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" xml:space="preserve">
+    <text x="460" y="32" text-anchor="middle" fill="#b7c8de" font-size="16">kubectl podclue   /   v0.2.0</text>
+    <text x="28" y="90"><tspan fill="#74e0b4" font-weight="bold">$ </tspan>kubectl podclue crash -n podclue-lab</text>
+    <text x="28" y="131"><tspan fill="#ff8887" font-weight="bold">[NOT READY]</tspan><tspan fill="#dce7f5" font-weight="normal">  </tspan><tspan fill="#fafcff" font-weight="bold">podclue-lab/crash</tspan></text>
+    <text x="28" y="158">Phase Running  |  Ready false  |  Restarts 3</text>
+    <text x="28" y="212"><tspan fill="#ff8887" font-weight="bold">Evidence</tspan></text>
+    <text x="28" y="239">  - app terminated: Error (exit 42)</text>
+    <text x="28" y="266">  - Event BackOff: Back-off restarting failed container app in pod</text>
+    <text x="28" y="293">    crash_podclue-lab(46b4994e-83ba-43bf-ad51-a2fa865af469)</text>
+    <text x="28" y="347"><tspan fill="#67dcec" font-weight="bold">Next steps</tspan></text>
+    <text x="28" y="374">  - Inspect previous logs for app and check startup and liveness probes.</text>
+    <text x="28" y="428"><tspan fill="#67dcec" font-weight="bold">Try</tspan></text>
+    <text x="28" y="455">  <tspan fill="#67dcec" font-weight="normal">kubectl -n podclue-lab logs crash -c app --previous</tspan></text>
+  </g>
+</svg>

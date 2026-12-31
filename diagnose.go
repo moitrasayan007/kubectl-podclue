@@ -62,6 +62,7 @@ type snapshot struct {
 type report struct {
 	Current                 snapshot
 	Changes, Evidence, Next []string
+	previousLogs            []string // For terminal command suggestions only.
 }
 
 func (r *report) advise(s string) {
@@ -72,6 +73,51 @@ func (r *report) advise(s string) {
 	}
 	r.Next = append(r.Next, s)
 }
+
+func (r *report) adviseCrash(name string) {
+	r.advise("Inspect previous logs for " + name + " and check startup and liveness probes.")
+	r.previousLogs = append(r.previousLogs, name)
+}
+
+func (r *report) adviseMount(message string) {
+	switch msg := strings.ToLower(message); {
+	case strings.Contains(msg, "configmap"):
+		r.advise("Check the mounted ConfigMap name and keys in the Pod namespace.")
+	case strings.Contains(msg, "secret"):
+		r.advise("Check the mounted Secret name and keys in the Pod namespace.")
+	case strings.Contains(msg, "persistentvolumeclaim"), strings.Contains(msg, "pvc"):
+		r.advise("Check that the PVC exists and is Bound, then inspect its volume and CSI driver events.")
+	default:
+		r.advise("Check referenced ConfigMaps, Secrets and PVCs in the Pod namespace, then inspect CSI driver events.")
+	}
+}
+
+// The kubelet can report a terminated container with a restart BackOff event
+// instead of a waiting container with reason CrashLoopBackOff.
+func restartBackoff(events []event, uid, name string) bool {
+	for _, e := range events {
+		if uid == "" || e.InvolvedObject.UID != uid || e.Reason != "BackOff" {
+			continue
+		}
+		_, rest, found := strings.Cut(e.Message, "restarting failed container ")
+		if found && (rest == name || strings.HasPrefix(rest, name+" ")) {
+			return true
+		}
+	}
+	return false
+}
+
+// Detailed pull errors and generic retries share the kubelet's Failed reason.
+// Track them independently so a newer "Error: ImagePullBackOff" cannot hide
+// why the registry request failed.
+func pullDetail(e event) bool {
+	msg := strings.ToLower(e.Message)
+	return e.Reason == "Failed" && (strings.Contains(msg, "failed to pull image") ||
+		strings.Contains(msg, "failed to pull and unpack image") ||
+		strings.Contains(msg, "failed to resolve reference") ||
+		strings.Contains(msg, "pull access denied"))
+}
+
 func diagnose(p pod, events []event) report {
 	s := p.Status
 	r := report{Current: snapshot{p.Metadata.Namespace, p.Metadata.Name, p.Metadata.UID, s.Phase, false, map[string]int{}}}
@@ -115,7 +161,7 @@ func diagnose(p pod, events []event) report {
 			r.Evidence = append(r.Evidence, fmt.Sprintf("%s waiting: %s (restarts %d)", c.Name, reason, c.RestartCount))
 			switch reason {
 			case "CrashLoopBackOff":
-				r.advise("Inspect previous logs for " + c.Name + " and check startup and liveness probes.")
+				r.adviseCrash(c.Name)
 			case "ImagePullBackOff", "ErrImagePull", "InvalidImageName":
 				r.advise("Verify image name, tag, registry access and imagePullSecrets.")
 			case "CreateContainerConfigError":
@@ -127,6 +173,11 @@ func diagnose(p pod, events []event) report {
 			t, when = c.LastState.Terminated, "previous exit"
 		}
 		if t != nil && (t.ExitCode != 0 || t.Reason == "OOMKilled") {
+			if !r.Current.Ready && c.State.Terminated != nil &&
+				(s.Phase == "Running" || s.Phase == "Pending") &&
+				(c.RestartCount > 0 || restartBackoff(events, p.Metadata.UID, c.Name)) {
+				r.adviseCrash(c.Name)
+			}
 			msg := fmt.Sprintf("%s %s: %s (exit %d)", c.Name, when, t.Reason, t.ExitCode)
 			if t.Reason == "OOMKilled" {
 				if limit := limits[c.Name]; limit != "" {
@@ -148,6 +199,8 @@ func diagnose(p pod, events []event) report {
 			src := strings.ToLower(e.Source.Component + " " + e.ReportingComponent + " " + e.ReportingController)
 			if strings.Contains(src, "karpenter") && blocked {
 				key = "Karpenter"
+			} else if pullDetail(e) {
+				key = "ImagePullDetail"
 			} else if key == "FailedScheduling" && (!blocked || e.Message == schedulingMessage) {
 				continue
 			}
@@ -155,12 +208,22 @@ func diagnose(p pod, events []event) report {
 				latest[key] = e
 			}
 		}
-		for _, k := range []string{"FailedScheduling", "Karpenter", "FailedMount", "FailedAttachVolume", "FailedCreatePodSandBox", "Failed", "Unhealthy", "BackOff"} {
+		for _, k := range []string{"FailedScheduling", "Karpenter", "FailedMount", "FailedAttachVolume", "FailedCreatePodSandBox", "ImagePullDetail", "Failed", "Unhealthy", "BackOff"} {
 			if e, ok := latest[k]; ok {
 				text := e.Reason + ": " + e.Message
-				if k == "Karpenter" {
+				switch k {
+				case "Karpenter":
 					text = "Karpenter " + text
 					r.advise("Compare Pod constraints with NodePool requirements, limits and available instance types.")
+				case "FailedMount":
+					r.adviseMount(e.Message)
+				case "ImagePullDetail":
+					r.advise("Verify image name, tag, registry access and imagePullSecrets.")
+				case "Failed":
+					if _, detailed := latest["ImagePullDetail"]; detailed &&
+						(e.Message == "Error: ImagePullBackOff" || e.Message == "Error: ErrImagePull") {
+						continue
+					}
 				}
 				r.Evidence = append(r.Evidence, "Event "+text)
 			}

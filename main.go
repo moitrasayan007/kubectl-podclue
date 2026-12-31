@@ -14,6 +14,8 @@ import (
 	"unicode"
 )
 
+const version = "v0.2.0"
+
 func (r *report) compare(prev snapshot) error {
 	cur := r.Current
 	if prev.Name != cur.Name || prev.Namespace != cur.Namespace || prev.UID == "" {
@@ -61,6 +63,8 @@ func run(argv []string) error {
 	ctx := f.String("context", "", "kubeconfig context")
 	save := f.String("save", "", "write a new compact snapshot file")
 	baseline := f.String("since", "", "compare with a saved snapshot")
+	color := f.String("color", "auto", "terminal colors: auto, always or never")
+	showVersion := f.Bool("version", false, "print Podclue version")
 	asJSON := f.Bool("json", false, "print machine-readable JSON")
 	f.Usage = func() {
 		fmt.Fprintln(f.Output(), "Usage: kubectl podclue [options] POD\n       kubectl podclue POD [options]")
@@ -71,6 +75,13 @@ func run(argv []string) error {
 	}
 	if err := f.Parse(argv); err != nil {
 		return err
+	}
+	if *showVersion {
+		fmt.Println("kubectl-podclue", version)
+		return nil
+	}
+	if *color != "auto" && *color != "always" && *color != "never" {
+		return errors.New("--color requires auto, always or never")
 	}
 	if f.NArg() != 1 || !regexp.MustCompile("^[a-z0-9][a-z0-9.-]*$").MatchString(f.Arg(0)) {
 		return errors.New("expected a Pod name; see --help")
@@ -124,17 +135,7 @@ func run(argv []string) error {
 	if *asJSON {
 		return json.NewEncoder(os.Stdout).Encode(r)
 	}
-	c := r.Current
-	fmt.Printf("%s/%s  %s  ready=%t\n", c.Namespace, c.Name, clean(c.Phase), c.Ready)
-	for _, section := range []struct {
-		label string
-		lines []string
-	}{{"Change", r.Changes}, {"Evidence", r.Evidence}, {"Next", r.Next}} {
-		for _, line := range section.lines {
-			fmt.Printf("  %-9s %s\n", section.label, clean(line))
-		}
-	}
-	return nil
+	return printReport(os.Stdout, r, *ctx, *color)
 }
 func main() {
 	if err := run(os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {

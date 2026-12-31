@@ -4,16 +4,31 @@
 
 **Did the Pod recover, or did Kubernetes replace it?** Save a small baseline before a fix, then compare readiness and restart counts afterward. Podclue checks the Pod UID so a replacement with the same name won't look like a restart counter reset.
 
+![Podclue shows exit 42, three restarts and the command to inspect previous logs](docs/terminal.svg)
+
+## Compare a Pod before and after a fix
+
 ```console
 $ kubectl podclue checkout --save before.snapshot.json
-default/checkout  Pending  ready=false
-  Evidence  PodScheduled=False Unschedulable 0/1 nodes are available: 1 node(s) didn't match Pod's node affinity/selector. ...
-  Next      Compare nodeSelector and required node affinity with node labels.
+[PENDING]  default/checkout
+Phase Pending  |  Ready false  |  Restarts 0
+
+Evidence
+  - PodScheduled=False Unschedulable No nodes match node affinity/selector.
+
+Next steps
+  - Compare nodeSelector and required node affinity with node labels.
+
+Try
+  kubectl -n default describe pod checkout
 
 $ kubectl podclue checkout --since before.snapshot.json
-default/checkout  Running  ready=true
-  Change    Pod UID changed. Different Pod; restart counts are not comparable.
-  Change    Pending (ready=false) -> Running (ready=true)
+[READY]  default/checkout
+Phase Running  |  Ready true  |  Restarts 0
+
+Changes
+  - Pod UID changed. Different Pod; restart counts are not comparable.
+  - Pending (ready=false) -> Running (ready=true)
 ```
 
 ## Try the terminal demo
@@ -36,12 +51,20 @@ kubectl krew install sayan/podclue
 kubectl podclue --help
 ```
 
+For an existing installation from the `sayan` index, run
+
+```sh
+kubectl krew update
+kubectl krew upgrade podclue
+kubectl podclue --version
+```
+
 The [plugin manifest](plugins/podclue.yaml) lists the release archives and
 SHA-256 checksums for each supported platform.
 
 ### Prebuilt binaries
 
-Download the [release archive and checksums](https://github.com/moitrasayan007/kubectl-podclue/releases/tag/v0.1.0)
+Download the [release archive and checksums](https://github.com/moitrasayan007/kubectl-podclue/releases/tag/v0.2.0)
 for Linux or macOS (amd64 or arm64) or Windows (amd64).
 Compare the archive's SHA-256 with its entry in `checksums.txt`, extract it,
 and put the executable on PATH alongside kubectl. Run `kubectl podclue --help` to verify.
@@ -68,11 +91,18 @@ kubectl podclue api-0 -n shop --since before.snapshot.json
 
 Put flags together before or after the Pod name. The current kubectl context and namespace are the defaults. A successful inspection exits 0 even when the Pod is unhealthy. Use the JSON fields `Current`, `Evidence`, `Changes` and `Next` in scripts.
 
+The terminal view shows a status badge and the total restart count across app and init containers. **Try** suggests commands you can review and run yourself. Podclue never executes them. Context names with shell metacharacters or spaces suppress command suggestions.
+
+- `--color=auto` (default) uses color on interactive terminals. Redirected output, `TERM=dumb` and a nonempty `NO_COLOR` disable automatic color.
+- Use `--color=always` or `--color=never` to override automatic detection. `--json` always emits plain JSON.
+- Existing v0.1.0 snapshots still work with `--since`.
+
 | Signal | What to look for |
 | --- | --- |
-| CrashLoopBackOff | Container name, restart count and previous exit reason |
+| CrashLoopBackOff or repeated failed exits | Container exit reason and a previous-log command for the affected app or init container |
 | OOMKilled | Reported termination reason and configured memory limit when present. Exit 137 alone does not establish an OOM kill. |
-| Registry failures | ImagePullBackOff, ErrImagePull and recent pull errors |
+| Registry failures | The detailed pull error can survive a later generic ImagePullBackOff warning. |
+| FailedMount | Guidance for ConfigMap names and keys, Secrets, PVC binding or CSI events |
 | Pending | Scheduling conditions, mount failures and node selector mismatches |
 | Karpenter | Warning events attributed to Karpenter on an unscheduled Pod |
 
@@ -91,6 +121,6 @@ go test -race -cover ./...
 go build -o kubectl-podclue .
 ```
 
-The tests use synthetic Kubernetes objects and a local kubectl stub. No cluster is required. Live kind checks covered scheduling failure, image pull failure and same-name replacement. Karpenter and OOM scenarios are covered by fixtures.
+The tests use synthetic Kubernetes objects and a local kubectl stub. No cluster is required. Live kind checks on Kubernetes v1.37.0 covered scheduling, failed pulls, app and init container crashes, missing ConfigMaps and mounts, OOM detection, event permissions, recovery and same-name replacement. Karpenter events were tested with fixtures.
 
 [MIT license](LICENSE)
